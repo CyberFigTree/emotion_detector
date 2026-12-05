@@ -11,8 +11,15 @@ from emotion_detector.camera import Camera
 WINDOW_NAME = "Emotion Detector"
 QUIT_KEY = ord("q")
 LOG_INTERVAL_SECONDS = 1.0
+TOP_BLENDSHAPES_TO_LOG = 5
 
 logger = logging.getLogger(__name__)
+
+
+def format_top_blendshapes(blendshapes: dict[str, float], count: int) -> str:
+    """Return the strongest blendshape scores as text, e.g. 'jawOpen 0.62, ...'."""
+    strongest = sorted(blendshapes.items(), key=lambda item: item[1], reverse=True)
+    return ", ".join(f"{name} {score:.2f}" for name, score in strongest[:count])
 
 
 def main() -> None:
@@ -39,8 +46,8 @@ def main() -> None:
 
             frame = cv2.flip(frame, 1)
             faces = detector.detect(frame)
-            for points in faces:
-                draw_face(frame, points)
+            for face in faces:
+                draw_face(frame, face.points)
             cv2.imshow(WINDOW_NAME, frame)
             frame_count += 1
 
@@ -52,6 +59,15 @@ def main() -> None:
                     "FPS: %.1f | Frame size: %dx%d",
                     frame_count / elapsed, width, height,
                 )
+                if faces:
+                    logger.info(
+                        "Top blendshapes: %s",
+                        format_top_blendshapes(
+                            faces[0].blendshapes, TOP_BLENDSHAPES_TO_LOG
+                        ),
+                    )
+                else:
+                    logger.info("No face detected")
                 frame_count = 0
                 last_log_time = now
 
